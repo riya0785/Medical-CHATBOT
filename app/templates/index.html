@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Diagnosis Chatbot</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        
+        .disclaimer {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px;
+            border-radius: 5px;
+            font-size: 13px;
+            color: #856404;
+        }
+        
+        .form-section { padding: 30px; }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .submit-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102,126,234,0.3);
+        }
+        
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loading.active { display: block; }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            display: none;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+        
+        .results.active { display: block; }
+        
+        .emergency {
+            background: #f8d7da;
+            border: 3px solid #dc3545;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            color: #721c24;
+        }
+        
+        .emergency h2 {
+            color: #dc3545;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+        
+        .result-box {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .result-box h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .result-box ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .result-box li {
+            padding: 10px;
+            border-bottom: 1px solid #e0e0e0;
+            line-height: 1.6;
+        }
+        
+        .result-box li:last-child {
+            border-bottom: none;
+        }
+        
+        .disease-item {
+            background: #e8f4f8;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .new-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        .new-btn:hover { background: #218838; }
+        
+        @media (max-width: 768px) {
+            .form-row { grid-template-columns: 1fr; }
+            .header h1 { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Medical Diagnosis Chatbot</h1>
+            <p>AI-Powered Health Assessment | Powered by Llama 3.2</p>
+        </div>
+
+        <div class="disclaimer">
+            ⚠️ <strong>Medical Disclaimer:</strong> This provides AI-generated information for educational purposes only. 
+            NOT a substitute for professional medical advice. Always consult healthcare professionals.
+        </div>
+
+        <div class="form-section" id="formSection">
+            <form id="form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Age *</label>
+                        <input type="number" id="age" min="1" max="120" required placeholder="Enter age">
+                    </div>
+                    <div class="form-group">
+                        <label>Gender *</label>
+                        <select id="gender" required>
+                            <option value="">Select</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Symptoms *</label>
+                    <textarea id="symptoms" required placeholder="Describe symptoms (e.g., fever, headache, body ache, loss of appetite)"></textarea>
+                </div>
+
+                <button type="submit" class="submit-btn" id="btn">Get Diagnosis</button>
+            </form>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p><strong>Analyzing symptoms with AI...</strong></p>
+            <p style="color: #999; font-size: 13px;">This may take 10-30 seconds</p>
+        </div>
+
+        <div class="results" id="results"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('form');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const formSection = document.getElementById('formSection');
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+
+            const data = {
+                age: parseInt(document.getElementById('age').value),
+                gender: document.getElementById('gender').value,
+                symptoms: document.getElementById('symptoms').value
+            };
+
+            formSection.style.display = 'none';
+            loading.classList.add('active');
+            results.classList.remove('active');
+
+            try {
+                const res = await fetch('/api/diagnose', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+
+                const result = await res.json();
+                if (!res.ok) throw new Error(result.error);
+                
+                displayResults(result, data);
+
+            } catch (err) {
+                alert('Error: ' + err.message);
+                formSection.style.display = 'block';
+            } finally {
+                loading.classList.remove('active');
+            }
+        };
+
+        function displayResults(data, input) {
+            let html = `
+                <div class="result-box">
+                    <h3>👤 Patient Info</h3>
+                    <ul>
+                        <li><strong>Age:</strong> ${input.age} years</li>
+                        <li><strong>Gender:</strong> ${input.gender}</li>
+                        <li><strong>Symptoms:</strong> ${input.symptoms}</li>
+                    </ul>
+                </div>
+            `;
+
+            if (data.emergency) {
+                html += `<div class="emergency"><h2>🚨 EMERGENCY</h2><p>${data.message.replace(/\n/g, '<br>')}</p></div>`;
+            } else {
+                if (data.diseases && data.diseases.length) {
+                    html += `<div class="result-box"><h3>🔍 Possible Diseases</h3>`;
+                    data.diseases.slice(0,5).forEach(d => {
+                        html += `<div class="disease-item">${d}</div>`;
+                    });
+                    html += `</div>`;
+                }
+
+                if (data.suggestions && data.suggestions.length) {
+                    html += `<div class="result-box"><h3>💊 Suggestions</h3><ul>`;
+                    data.suggestions.slice(0,5).forEach(s => {
+                        html += `<li>${s}</li>`;
+                    });
+                    html += `</ul></div>`;
+                }
+
+                if (data.diet_plan && data.diet_plan.length) {
+                    html += `<div class="result-box"><h3>🥗 Diet Plan</h3><ul>`;
+                    data.diet_plan.slice(0,8).forEach(d => {
+                        html += `<li>${d}</li>`;
+                    });
+                    html += `</ul></div>`;
+                }
+
+                if (data.lifestyle && data.lifestyle.length) {
+                    html += `<div class="result-box"><h3>🏃 Lifestyle</h3><ul>`;
+                    data.lifestyle.slice(0,5).forEach(l => {
+                        html += `<li>${l}</li>`;
+                    });
+                    html += `</ul></div>`;
+                }
+
+                if (data.precautions && data.precautions.length) {
+                    html += `<div class="result-box"><h3>⚠️ Precautions</h3><ul>`;
+                    data.precautions.slice(0,5).forEach(p => {
+                        html += `<li>${p}</li>`;
+                    });
+                    html += `</ul></div>`;
+                }
+            }
+
+            html += `<button class="new-btn" onclick="newDiagnosis()">New Diagnosis</button>`;
+            results.innerHTML = html;
+            results.classList.add('active');
+        }
+
+        function newDiagnosis() {
+            form.reset();
+            formSection.style.display = 'block';
+            results.classList.remove('active');
+        }
+    </script>
+</body>
+</html>
